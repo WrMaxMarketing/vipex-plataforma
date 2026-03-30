@@ -1,0 +1,5 @@
+node_modules/
+dist/
+server/vipex.db
+.env
+*.log

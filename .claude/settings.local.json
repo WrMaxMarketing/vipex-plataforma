@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(powershell.exe -NoProfile -Command \"& {Get-Command node -ErrorAction SilentlyContinue | Format-List; Get-Command npm -ErrorAction SilentlyContinue | Format-List}\")",
+      "Bash(export PATH=\"/c/Program Files/nodejs:$PATH\")",
+      "Bash(taskkill //F //IM node.exe)",
+      "WebFetch(domain:www.voeazul.com.br)",
+      "WebFetch(domain:www.livelo.com.br)",
+      "WebFetch(domain:latampass.latam.com)",
+      "WebFetch(domain:beta.latampass.latam.com)",
+      "WebFetch(domain:www.tudoazul.com)",
+      "WebSearch",
+      "mcp__Claude_Preview__preview_start"
+    ]
+  }
+}

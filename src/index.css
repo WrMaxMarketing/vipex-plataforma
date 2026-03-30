@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans antialiased;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-6 transition-all duration-200 hover:shadow-md;
+  }
+  .btn-primary {
+    @apply bg-vipex-gold text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-vipex-gold-dark transition-colors duration-200 inline-flex items-center gap-2;
+  }
+  .btn-secondary {
+    @apply bg-vipex-dark text-white px-6 py-2.5 rounded-xl font-semibold hover:bg-vipex-dark-light transition-colors duration-200 inline-flex items-center gap-2;
+  }
+  .btn-outline {
+    @apply border-2 border-vipex-gold text-vipex-gold px-6 py-2.5 rounded-xl font-semibold hover:bg-vipex-gold hover:text-white transition-colors duration-200 inline-flex items-center gap-2;
+  }
+  .input-field {
+    @apply w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-vipex-gold focus:ring-2 focus:ring-vipex-gold/20 outline-none transition-all duration-200;
+  }
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold;
+  }
+  .badge-gold {
+    @apply badge bg-vipex-gold/10 text-vipex-gold-dark;
+  }
+  .badge-green {
+    @apply badge bg-emerald-50 text-emerald-700;
+  }
+  .badge-red {
+    @apply badge bg-red-50 text-red-700;
+  }
+  .badge-blue {
+    @apply badge bg-blue-50 text-blue-700;
+  }
+}
