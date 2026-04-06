@@ -5,6 +5,7 @@ import Clientes from './pages/Clientes'
 import ClienteDetalhe from './pages/ClienteDetalhe'
 import Ofertas from './pages/Ofertas'
 import Notificacoes from './pages/Notificacoes'
+import EstrategiaWizard from './pages/EstrategiaWizard'
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="clientes/:id" element={<ClienteDetalhe />} />
         <Route path="ofertas" element={<Ofertas />} />
         <Route path="notificacoes" element={<Notificacoes />} />
+        <Route path="estrategia" element={<EstrategiaWizard />} />
       </Route>
     </Routes>
   )

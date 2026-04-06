@@ -8,12 +8,14 @@ import {
   Menu,
   X,
   Plane,
+  Sparkles,
 } from 'lucide-react'
 import { useData } from '../context/DataContext'
 
 const navItems = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/clientes', icon: Users, label: 'Clientes' },
+  { to: '/estrategia', icon: Sparkles, label: 'Estratégia' },
   { to: '/ofertas', icon: Tag, label: 'Ofertas' },
   { to: '/notificacoes', icon: Bell, label: 'Notificações' },
 ]
