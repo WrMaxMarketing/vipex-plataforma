@@ -134,6 +134,29 @@ db.exec(`
     FOREIGN KEY (disparoId) REFERENCES disparos(id) ON DELETE CASCADE,
     FOREIGN KEY (clienteId) REFERENCES clientes(id) ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS links_formulario (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token TEXT NOT NULL UNIQUE,
+    titulo TEXT DEFAULT 'Formulário de Estratégia',
+    descricao TEXT DEFAULT '',
+    ativo INTEGER DEFAULT 1,
+    usos INTEGER DEFAULT 0,
+    limiteUsos INTEGER DEFAULT 0,
+    expiraEm TEXT,
+    dataCriacao TEXT DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS formularios_estrategia (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token TEXT,
+    nome TEXT,
+    dados TEXT NOT NULL,
+    status TEXT DEFAULT 'novo' CHECK(status IN ('novo','em_analise','concluido')),
+    dataCriacao TEXT DEFAULT (datetime('now')),
+    clienteId INTEGER,
+    FOREIGN KEY (clienteId) REFERENCES clientes(id) ON DELETE SET NULL
+  );
 `)
 
 // Seed data if empty

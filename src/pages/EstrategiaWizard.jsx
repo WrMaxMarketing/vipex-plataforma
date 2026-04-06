@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Plane, MapPin, Calendar, Users, Star, Wallet, CreditCard,
   Target, ChevronRight, ChevronLeft, CheckCircle2, Send,
-  PlaneTakeoff, PlaneLanding, Sparkles, Info
+  PlaneTakeoff, PlaneLanding, Sparkles, Info,
+  Link2, Copy, Trash2, Plus, Eye, EyeOff, Check, Loader2,
+  ToggleLeft, ToggleRight, ExternalLink
 } from 'lucide-react'
 
 // ─── Dados dos programas e cartões ────────────────────────────────────────────
@@ -604,6 +606,165 @@ function Step5({ data }) {
   )
 }
 
+// ─── GERENCIADOR DE LINKS (painel admin) ──────────────────────────────────────
+
+function GerenciadorLinks() {
+  const [links, setLinks] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [criando, setCriando] = useState(false)
+  const [novoTitulo, setNovoTitulo] = useState('')
+  const [copiado, setCopiado] = useState(null)
+
+  const baseUrl = window.location.origin
+
+  useEffect(() => {
+    fetch('/api/links')
+      .then(r => r.json())
+      .then(d => { setLinks(d); setLoading(false) })
+  }, [])
+
+  const criarLink = async () => {
+    if (!novoTitulo.trim()) return
+    setCriando(true)
+    const res = await fetch('/api/links', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ titulo: novoTitulo })
+    })
+    const novo = await res.json()
+    setLinks(prev => [{ ...novo, totalRespostas: 0 }, ...prev])
+    setNovoTitulo('')
+    setCriando(false)
+  }
+
+  const toggleAtivo = async (link) => {
+    const res = await fetch(`/api/links/${link.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...link, ativo: link.ativo ? 0 : 1 })
+    })
+    const atualizado = await res.json()
+    setLinks(prev => prev.map(l => l.id === atualizado.id ? { ...l, ativo: atualizado.ativo } : l))
+  }
+
+  const deletarLink = async (id) => {
+    if (!confirm('Remover este link?')) return
+    await fetch(`/api/links/${id}`, { method: 'DELETE' })
+    setLinks(prev => prev.filter(l => l.id !== id))
+  }
+
+  const copiar = (token) => {
+    navigator.clipboard.writeText(`${baseUrl}/f/${token}`)
+    setCopiado(token)
+    setTimeout(() => setCopiado(null), 2000)
+  }
+
+  return (
+    <div className="card space-y-5">
+      <div className="flex items-center gap-2">
+        <Link2 className="w-5 h-5 text-vipex-gold" />
+        <h2 className="text-lg font-bold text-gray-900">Links de Formulário</h2>
+      </div>
+
+      {/* Criar novo link */}
+      <div className="flex gap-2">
+        <input
+          type="text"
+          placeholder="Nome do link (ex: Cliente João, Campanha Junho...)"
+          value={novoTitulo}
+          onChange={e => setNovoTitulo(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && criarLink()}
+          className="input-field flex-1"
+        />
+        <button
+          onClick={criarLink}
+          disabled={criando || !novoTitulo.trim()}
+          className={`btn-primary shrink-0 ${(!novoTitulo.trim() || criando) ? 'opacity-40 cursor-not-allowed' : ''}`}
+        >
+          {criando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          Gerar link
+        </button>
+      </div>
+
+      {/* Lista de links */}
+      {loading ? (
+        <p className="text-sm text-gray-400 text-center py-4">Carregando...</p>
+      ) : links.length === 0 ? (
+        <div className="text-center py-8">
+          <Link2 className="w-10 h-10 text-gray-200 mx-auto mb-2" />
+          <p className="text-sm text-gray-400">Nenhum link criado ainda.</p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {links.map(link => {
+            const url = `${baseUrl}/f/${link.token}`
+            return (
+              <div key={link.id} className={`rounded-xl border p-4 transition-all ${link.ativo ? 'bg-white border-gray-100' : 'bg-gray-50 border-gray-200 opacity-60'}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <p className="text-sm font-semibold text-gray-800">{link.titulo}</p>
+                      <span className={`badge text-xs ${link.ativo ? 'badge-green' : 'bg-gray-100 text-gray-400'}`}>
+                        {link.ativo ? 'Ativo' : 'Inativo'}
+                      </span>
+                      <span className="badge bg-vipex-gold/10 text-vipex-gold-dark text-xs">
+                        {link.totalRespostas || 0} {link.totalRespostas === 1 ? 'resposta' : 'respostas'}
+                      </span>
+                    </div>
+                    {/* URL copiável */}
+                    <div className="flex items-center gap-1.5 bg-gray-50 rounded-lg px-3 py-1.5 mt-2">
+                      <span className="text-xs text-gray-500 truncate flex-1 font-mono">{url}</span>
+                      <button
+                        onClick={() => copiar(link.token)}
+                        className="shrink-0 p-1 rounded hover:bg-gray-200 transition-colors"
+                        title="Copiar link"
+                      >
+                        {copiado === link.token
+                          ? <Check className="w-3.5 h-3.5 text-emerald-500" />
+                          : <Copy className="w-3.5 h-3.5 text-gray-400" />
+                        }
+                      </button>
+                      <a href={url} target="_blank" rel="noreferrer"
+                        className="shrink-0 p-1 rounded hover:bg-gray-200 transition-colors"
+                        title="Abrir link"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5 text-gray-400" />
+                      </a>
+                    </div>
+                    <p className="text-xs text-gray-400 mt-1.5">
+                      Criado em {new Date(link.dataCriacao).toLocaleDateString('pt-BR')}
+                      {link.usos > 0 && ` · ${link.usos} acessos`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => toggleAtivo(link)}
+                      className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+                      title={link.ativo ? 'Desativar' : 'Ativar'}
+                    >
+                      {link.ativo
+                        ? <ToggleRight className="w-5 h-5 text-vipex-gold" />
+                        : <ToggleLeft className="w-5 h-5 text-gray-400" />
+                      }
+                    </button>
+                    <button
+                      onClick={() => deletarLink(link.id)}
+                      className="p-2 rounded-xl hover:bg-red-50 text-gray-300 hover:text-red-500 transition-colors"
+                      title="Remover"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 
 const INITIAL_DATA = {
@@ -615,10 +776,15 @@ const INITIAL_DATA = {
   objetivo: '', preferencias: [], frequenciaViagens: '', renda: '', observacoes: '',
 }
 
-export default function EstrategiaWizard() {
+// modoPublico=true: exibido via link público (sem painel admin)
+// token: token do link (passado pelo FormPublico)
+export default function EstrategiaWizard({ token, modoPublico = false }) {
   const [step, setStep] = useState(1)
   const [data, setData] = useState(INITIAL_DATA)
   const [submitted, setSubmitted] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [errEnvio, setErrEnvio] = useState('')
+  const [preview, setPreview] = useState(false)
 
   const update = (fields) => setData(prev => ({ ...prev, ...fields }))
 
@@ -631,7 +797,24 @@ export default function EstrategiaWizard() {
   const next = () => { if (canAdvance()) setStep(s => Math.min(s + 1, 5)) }
   const prev = () => setStep(s => Math.max(s - 1, 1))
 
-  const handleSubmit = () => setSubmitted(true)
+  const handleSubmit = async () => {
+    setEnviando(true)
+    setErrEnvio('')
+    try {
+      const res = await fetch('/api/formularios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token || null, dados: data })
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || 'Erro ao enviar')
+      setSubmitted(true)
+    } catch (e) {
+      setErrEnvio(e.message)
+    } finally {
+      setEnviando(false)
+    }
+  }
 
   if (submitted) {
     return (
@@ -654,12 +837,14 @@ export default function EstrategiaWizard() {
             <li>Você recebe o relatório em PDF com os próximos passos</li>
           </ol>
         </div>
-        <button
-          onClick={() => { setSubmitted(false); setStep(1); setData(INITIAL_DATA) }}
-          className="btn-outline"
-        >
-          Fazer nova consulta
-        </button>
+        {!modoPublico && (
+          <button
+            onClick={() => { setSubmitted(false); setStep(1); setData(INITIAL_DATA) }}
+            className="btn-outline"
+          >
+            Fazer nova consulta
+          </button>
+        )}
       </div>
     )
   }
@@ -672,6 +857,38 @@ export default function EstrategiaWizard() {
     5: { title: 'Revise e envie', sub: 'Confira as informações antes de enviar para o consultor.' },
   }
 
+  // ── Modo admin (sem token) ─────────────────────────────────────────────────
+  if (!modoPublico) {
+    return (
+      <div className="space-y-6">
+        {/* Gerenciador de Links */}
+        <GerenciadorLinks />
+
+        {/* Toggle preview do formulário */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-gray-800">Pré-visualização do formulário</h2>
+            <p className="text-xs text-gray-400">Veja exatamente como o cliente vai enxergar o formulário</p>
+          </div>
+          <button
+            onClick={() => setPreview(p => !p)}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 hover:border-vipex-gold/40 hover:text-vipex-gold transition-all"
+          >
+            {preview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            {preview ? 'Ocultar preview' : 'Ver preview'}
+          </button>
+        </div>
+
+        {preview && <WizardForm step={step} data={data} update={update} next={next} prev={prev} canAdvance={canAdvance} handleSubmit={handleSubmit} enviando={enviando} errEnvio={errEnvio} titles={titles} />}
+      </div>
+    )
+  }
+
+  // ── Modo público ──────────────────────────────────────────────────────────
+  return <WizardForm step={step} data={data} update={update} next={next} prev={prev} canAdvance={canAdvance} handleSubmit={handleSubmit} enviando={enviando} errEnvio={errEnvio} titles={titles} />
+}
+
+function WizardForm({ step, data, update, next, prev, canAdvance, handleSubmit, enviando, errEnvio, titles }) {
   return (
     <div className="max-w-2xl mx-auto">
       {/* Header */}
@@ -698,6 +915,10 @@ export default function EstrategiaWizard() {
         {step === 3 && <Step3 data={data} update={update} />}
         {step === 4 && <Step4 data={data} update={update} />}
         {step === 5 && <Step5 data={data} />}
+
+        {errEnvio && (
+          <p className="mt-4 text-sm text-red-500 text-center">{errEnvio}</p>
+        )}
 
         {/* Navigation */}
         <div className="flex items-center justify-between mt-8 pt-5 border-t border-gray-100">
@@ -726,9 +947,9 @@ export default function EstrategiaWizard() {
               <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
-            <button onClick={handleSubmit} className="btn-primary">
-              <Send className="w-4 h-4" />
-              Enviar para consultor
+            <button onClick={handleSubmit} disabled={enviando} className={`btn-primary ${enviando ? 'opacity-60 cursor-not-allowed' : ''}`}>
+              {enviando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              {enviando ? 'Enviando...' : 'Enviar para consultor'}
             </button>
           )}
         </div>
