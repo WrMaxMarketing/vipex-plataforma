@@ -301,6 +301,103 @@ app.get('/api/disparos/:id', (req, res) => {
   res.json(disparo)
 })
 
+// === LINKS DE FORMULÁRIO ===
+
+function gerarToken() {
+  return Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10)
+}
+
+app.get('/api/links', (req, res) => {
+  const links = db.prepare('SELECT * FROM links_formulario ORDER BY id DESC').all()
+  const result = links.map(l => ({
+    ...l,
+    totalRespostas: db.prepare('SELECT COUNT(*) as c FROM formularios_estrategia WHERE token = ?').get(l.token).c
+  }))
+  res.json(result)
+})
+
+app.post('/api/links', (req, res) => {
+  const { titulo, descricao, limiteUsos, expiraEm } = req.body
+  const token = gerarToken()
+  const result = db.prepare(`
+    INSERT INTO links_formulario (token, titulo, descricao, limiteUsos, expiraEm)
+    VALUES (?, ?, ?, ?, ?)
+  `).run(token, titulo || 'Formulário de Estratégia', descricao || '', limiteUsos || 0, expiraEm || null)
+  res.json(db.prepare('SELECT * FROM links_formulario WHERE id = ?').get(result.lastInsertRowid))
+})
+
+app.put('/api/links/:id', (req, res) => {
+  const { titulo, descricao, ativo, limiteUsos, expiraEm } = req.body
+  db.prepare(`
+    UPDATE links_formulario SET titulo=?, descricao=?, ativo=?, limiteUsos=?, expiraEm=? WHERE id=?
+  `).run(titulo, descricao || '', ativo !== undefined ? ativo : 1, limiteUsos || 0, expiraEm || null, Number(req.params.id))
+  const link = db.prepare('SELECT * FROM links_formulario WHERE id = ?').get(Number(req.params.id))
+  res.json(link)
+})
+
+app.delete('/api/links/:id', (req, res) => {
+  db.prepare('DELETE FROM links_formulario WHERE id = ?').run(Number(req.params.id))
+  res.json({ ok: true })
+})
+
+app.get('/api/links/:token/validar', (req, res) => {
+  const link = db.prepare('SELECT * FROM links_formulario WHERE token = ?').get(req.params.token)
+  if (!link) return res.status(404).json({ error: 'Link não encontrado' })
+  if (!link.ativo) return res.status(403).json({ error: 'Link inativo' })
+  if (link.expiraEm && new Date(link.expiraEm) < new Date()) return res.status(403).json({ error: 'Link expirado' })
+  if (link.limiteUsos > 0 && link.usos >= link.limiteUsos) return res.status(403).json({ error: 'Limite de usos atingido' })
+  res.json({ valido: true, titulo: link.titulo, descricao: link.descricao })
+})
+
+// === FORMULÁRIOS DE ESTRATÉGIA ===
+
+app.get('/api/formularios', (req, res) => {
+  const rows = db.prepare('SELECT * FROM formularios_estrategia ORDER BY id DESC').all()
+  res.json(rows.map(r => ({ ...r, dados: JSON.parse(r.dados) })))
+})
+
+app.get('/api/formularios/:id', (req, res) => {
+  const row = db.prepare('SELECT * FROM formularios_estrategia WHERE id = ?').get(Number(req.params.id))
+  if (!row) return res.status(404).json({ error: 'Não encontrado' })
+  res.json({ ...row, dados: JSON.parse(row.dados) })
+})
+
+app.post('/api/formularios', (req, res) => {
+  const { token, dados } = req.body
+  if (!dados) return res.status(400).json({ error: 'Dados obrigatórios' })
+
+  // Validate and increment token usage
+  if (token) {
+    const link = db.prepare('SELECT * FROM links_formulario WHERE token = ?').get(token)
+    if (!link || !link.ativo) return res.status(403).json({ error: 'Link inválido ou inativo' })
+    if (link.expiraEm && new Date(link.expiraEm) < new Date()) return res.status(403).json({ error: 'Link expirado' })
+    if (link.limiteUsos > 0 && link.usos >= link.limiteUsos) return res.status(403).json({ error: 'Limite atingido' })
+    db.prepare('UPDATE links_formulario SET usos = usos + 1 WHERE token = ?').run(token)
+  }
+
+  const result = db.prepare(`
+    INSERT INTO formularios_estrategia (token, nome, dados, status)
+    VALUES (?, ?, ?, 'novo')
+  `).run(token || null, dados.nome || '', JSON.stringify(dados))
+
+  // Create notification for admin
+  db.prepare(`INSERT INTO notificacoes (tipo, mensagem, data, lida) VALUES ('alerta', ?, date('now'), 0)`)
+    .run(`Novo formulário recebido de ${dados.nome || 'visitante'}`)
+
+  res.json({ id: result.lastInsertRowid, ok: true })
+})
+
+app.put('/api/formularios/:id/status', (req, res) => {
+  const { status } = req.body
+  db.prepare('UPDATE formularios_estrategia SET status = ? WHERE id = ?').run(status, Number(req.params.id))
+  res.json({ ok: true })
+})
+
+app.delete('/api/formularios/:id', (req, res) => {
+  db.prepare('DELETE FROM formularios_estrategia WHERE id = ?').run(Number(req.params.id))
+  res.json({ ok: true })
+})
+
 const PORT = 3001
 app.listen(PORT, () => {
   console.log(`VipEx API rodando em http://localhost:${PORT}`)

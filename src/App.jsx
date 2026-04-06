@@ -6,10 +6,16 @@ import ClienteDetalhe from './pages/ClienteDetalhe'
 import Ofertas from './pages/Ofertas'
 import Notificacoes from './pages/Notificacoes'
 import EstrategiaWizard from './pages/EstrategiaWizard'
+import Formularios from './pages/Formularios'
+import FormPublico from './pages/FormPublico'
 
 export default function App() {
   return (
     <Routes>
+      {/* Rota pública — sem sidebar */}
+      <Route path="/f/:token" element={<FormPublico />} />
+
+      {/* Painel admin */}
       <Route path="/" element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="clientes" element={<Clientes />} />
@@ -17,6 +23,7 @@ export default function App() {
         <Route path="ofertas" element={<Ofertas />} />
         <Route path="notificacoes" element={<Notificacoes />} />
         <Route path="estrategia" element={<EstrategiaWizard />} />
+        <Route path="formularios" element={<Formularios />} />
       </Route>
     </Routes>
   )
